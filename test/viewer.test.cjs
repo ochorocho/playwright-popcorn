@@ -46,6 +46,11 @@ test('serves the viewer page', async () => {
   assert.match(await res.text(), /Playwright follow-along/);
 });
 
+test('the viewer page has a favicon', async () => {
+  const html = await (await fetch(base)).text();
+  assert.match(html, /<link rel="icon" href="data:image\/svg\+xml,/);
+});
+
 test('lists the tests', async () => {
   const list = await (await fetch(`${base}/tests`)).json();
   assert.deepEqual(list.projects, ['chromium']);
