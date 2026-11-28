@@ -78,6 +78,28 @@ test('streams the page of a test to the viewer', async () => {
   assert.ok(status.frames > 0, `expected frames, got ${status.frames}`);
 });
 
+// Width and height from the first JPEG start-of-frame marker.
+function jpegSize(buffer) {
+  for (let i = 2; i < buffer.length - 9; i++) {
+    if (buffer[i] === 0xff && buffer[i + 1] >= 0xc0 && buffer[i + 1] <= 0xc2) {
+      return { width: buffer.readUInt16BE(i + 7), height: buffer.readUInt16BE(i + 5) };
+    }
+  }
+  return null;
+}
+
+test('streams frames at the viewport size', async () => {
+  await post('/run', { tests: [await keyOf('with page')] });
+  await waitForRunEnd();
+  const res = await fetch(`${base}/stream`);
+  const reader = res.body.getReader();
+  let data = Buffer.alloc(0);
+  while (data.indexOf(Buffer.from([0xff, 0xd9])) < 0) data = Buffer.concat([data, (await reader.read()).value]);
+  await reader.cancel();
+  const jpeg = data.subarray(data.indexOf(Buffer.from([0xff, 0xd8])));
+  assert.deepEqual(jpegSize(jpeg), { width: 1280, height: 720 });
+});
+
 test('rejects unknown tests and a second run', async () => {
   assert.equal((await post('/run', { tests: ['nope'] })).status, 400);
   assert.equal((await post('/run', { tests: [] })).status, 400);
