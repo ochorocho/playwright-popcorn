@@ -114,11 +114,10 @@ npx playwright install chromium
 npm test
 ```
 
-To release, bump the version and push the tag. CI publishes the package once the tests pass and the tag matches `package.json`:
+To release, push a version tag. CI publishes the package with the tag's version (`v0.2.0` publishes `0.2.0`) once the tests pass; the version in `package.json` is not used:
 
 ```bash
-npm version patch   # or minor / major: updates package.json, commits and tags v<version>
-git push --follow-tags
+git tag v0.2.0 && git push origin v0.2.0
 ```
 
 ## License
