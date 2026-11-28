@@ -4,7 +4,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
-const { parseArgs } = require('../lib/cli.cjs');
+const { parseArgs, playwrightEnv } = require('../lib/cli.cjs');
 
 const BIN = path.join(__dirname, '..', 'bin', 'playwright-popcorn.cjs');
 const cwd = path.join(__dirname, 'project');
@@ -43,7 +43,17 @@ test('uses defaults for following along', () => {
   assert.deepEqual(options, { port: 9325, host: '127.0.0.1', slowMo: 1000, testDelay: 0, once: false, help: false, version: false });
 });
 
+test('passes durations to playwright only when given', () => {
+  const { options } = parseArgs(['--highlight-duration=800', '--chapter-duration=0']);
+  const env = playwrightEnv({ PATH: '/bin' }, options);
+  assert.equal(env.PLAYWRIGHT_HIGHLIGHT_DURATION, '800');
+  assert.equal(env.PLAYWRIGHT_CHAPTER_DURATION, '0');
+  assert.equal('PLAYWRIGHT_RESULT_DURATION' in env, false);
+  assert.equal(env.PATH, '/bin');
+});
+
 test('rejects invalid numbers', () => {
+  assert.throws(() => parseArgs(['--result-duration=-1']), /--result-duration expects a non-negative integer/);
   assert.throws(() => parseArgs(['--slow-mo=abc']), /--slow-mo expects a non-negative integer, got 'abc'/);
   assert.throws(() => parseArgs(['--port']), /--port expects a non-negative integer/);
 });

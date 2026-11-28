@@ -14,7 +14,7 @@
 **Goal**: `--highlight-duration`, `--chapter-duration`, `--result-duration` (0 turns one off) passed as env vars, overriding code options.
 **Success Criteria**: env vars only set when the flag is given; fixture applies them over `withFollowAlong()` options.
 **Tests**: parseArgs tests; unit tests for the env override.
-**Status**: Not Started
+**Status**: Complete
 
 ## Stage 4: Recording
 **Goal**: `--record=<dir>` saves a `.webm` per test with a page.

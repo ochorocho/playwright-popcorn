@@ -121,6 +121,9 @@ Open the printed URL (default `http://127.0.0.1:9325`) and pick tests in the sid
 | `--host=<host>` | `127.0.0.1` | Address to listen on. Use `0.0.0.0` inside containers. |
 | `--slow-mo=<ms>` | `1000` | Delay before each browser action, passed as `PLAYWRIGHT_SLOWMO`. Needs setup step 2. |
 | `--test-delay=<ms>` | `0` | Pause after each test, so viewers can look at the end state. Needs the fixture. |
+| `--highlight-duration=<ms>` | fixture's | How long [action highlights](#action-highlights) show. `0` turns them off. Overrides `actions.duration` for this run. |
+| `--chapter-duration=<ms>` | fixture's | How long the [chapter card](#chapters) shows. `0` turns it off. Overrides `chapters.duration`. |
+| `--result-duration=<ms>` | fixture's | Minimum time the [result card](#result-cards) shows. `0` turns it off. Overrides `results.duration`. |
 | `--once` | off | Run the given tests once, print the number of frames the viewer received, exit with Playwright's exit code. |
 | anything else | – | Passed to `playwright test`: files, `file:line`, `-g`, `--grep-invert`, `--project`, `-c`, … |
 

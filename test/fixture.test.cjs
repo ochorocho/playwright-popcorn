@@ -8,16 +8,16 @@ const {
 } = require('../lib/fixture.cjs');
 
 test('uses the default action decorations without options', () => {
-  assert.deepEqual(resolveActions(undefined), DEFAULT_ACTIONS);
+  assert.deepEqual(resolveActions(undefined, {}), DEFAULT_ACTIONS);
 });
 
 test('shows a highlight and a point marker by default', () => {
-  const { style } = resolveActions({});
+  const { style } = resolveActions({}, {});
   assert.ok(style.highlight && style.point);
 });
 
 test('overrides action options and merges style key by key', () => {
-  const actions = resolveActions({ duration: 1000, style: { point: '' } });
+  const actions = resolveActions({ duration: 1000, style: { point: '' } }, {});
   assert.deepEqual(actions, {
     ...DEFAULT_ACTIONS,
     duration: 1000,
@@ -26,19 +26,19 @@ test('overrides action options and merges style key by key', () => {
 });
 
 test('turns action decorations off with false', () => {
-  assert.equal(resolveActions(false), null);
+  assert.equal(resolveActions(false, {}), null);
 });
 
 test('uses the default chapter options without options', () => {
-  assert.deepEqual(resolveChapters(undefined), DEFAULT_CHAPTERS);
+  assert.deepEqual(resolveChapters(undefined, {}), DEFAULT_CHAPTERS);
 });
 
 test('overrides the chapter duration', () => {
-  assert.deepEqual(resolveChapters({ duration: 3000 }), { duration: 3000 });
+  assert.deepEqual(resolveChapters({ duration: 3000 }, {}), { duration: 3000 });
 });
 
 test('turns chapters off with false', () => {
-  assert.equal(resolveChapters(false), null);
+  assert.equal(resolveChapters(false, {}), null);
 });
 
 test('titles the chapter with the test and describes where it lives', () => {
@@ -52,11 +52,11 @@ test('leaves an unnamed project out of the chapter description', () => {
 });
 
 test('uses the default result card options without options', () => {
-  assert.deepEqual(resolveResults(undefined), DEFAULT_RESULTS);
+  assert.deepEqual(resolveResults(undefined, {}), DEFAULT_RESULTS);
 });
 
 test('turns result cards off with false', () => {
-  assert.equal(resolveResults(false), null);
+  assert.equal(resolveResults(false, {}), null);
 });
 
 test('shows a passed test with its title', () => {
@@ -87,4 +87,26 @@ test('shortens a long error to its first lines', () => {
 
 test('shows no result card for an interrupted test', () => {
   assert.equal(resultCard({ title: 't', status: 'interrupted' }), null);
+});
+
+test('a CLI duration overrides the duration from the code', () => {
+  const env = { PLAYWRIGHT_HIGHLIGHT_DURATION: '900' };
+  assert.equal(resolveActions({ duration: 200 }, env).duration, 900);
+  assert.equal(resolveChapters({ duration: 200 }, { PLAYWRIGHT_CHAPTER_DURATION: '900' }).duration, 900);
+  assert.equal(resolveResults({ duration: 200 }, { PLAYWRIGHT_RESULT_DURATION: '900' }).duration, 900);
+});
+
+test('a CLI duration of 0 turns a feature off', () => {
+  assert.equal(resolveActions({}, { PLAYWRIGHT_HIGHLIGHT_DURATION: '0' }), null);
+  assert.equal(resolveChapters({}, { PLAYWRIGHT_CHAPTER_DURATION: '0' }), null);
+  assert.equal(resolveResults({}, { PLAYWRIGHT_RESULT_DURATION: '0' }), null);
+});
+
+test('a CLI duration turns a feature on that the code turned off', () => {
+  assert.deepEqual(resolveChapters(false, { PLAYWRIGHT_CHAPTER_DURATION: '800' }), { ...DEFAULT_CHAPTERS, duration: 800 });
+  assert.deepEqual(resolveActions(false, { PLAYWRIGHT_HIGHLIGHT_DURATION: '800' }), { ...DEFAULT_ACTIONS, duration: 800 });
+});
+
+test('ignores an invalid CLI duration', () => {
+  assert.deepEqual(resolveResults(undefined, { PLAYWRIGHT_RESULT_DURATION: 'abc' }), DEFAULT_RESULTS);
 });
