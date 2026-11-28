@@ -108,6 +108,8 @@ export default defineConfig({
   use: {
     // Set by --slow-mo; 0 in normal runs.
     launchOptions: { slowMo: Number(process.env.PLAYWRIGHT_SLOWMO ?? 0) },
+    // Also the resolution of the live view and recordings (Playwright's default).
+    viewport: { width: 1280, height: 720 },
   },
 });
 ```
@@ -155,7 +157,7 @@ test('has a title', async ({ page }) => {
 ```json
 {
   "scripts": {
-    "popcorn": "playwright-popcorn --port=9325 --host=127.0.0.1 --slow-mo=1000 --test-delay=2000 --highlight-duration=800 --chapter-duration=2000 --result-duration=1500 --record=videos"
+    "popcorn": "playwright-popcorn --port=9325 --host=127.0.0.1 --slow-mo=1000 --test-delay=2000 --highlight-duration=800 --chapter-duration=2000 --result-duration=1500 --stream-size=1280x720 --stream-quality=70 --record=videos"
   }
 }
 ```
@@ -192,6 +194,8 @@ Open the printed URL (default `http://127.0.0.1:9325`) and pick tests in the sid
 | `--highlight-duration=<ms>` | fixture's | How long [action highlights](#action-highlights) show. `0` turns them off. Overrides `actions.duration` for this run. |
 | `--chapter-duration=<ms>` | fixture's | How long the [chapter card](#chapters) shows. `0` turns it off. Overrides `chapters.duration`. |
 | `--result-duration=<ms>` | fixture's | Minimum time the [result card](#result-cards) shows. `0` turns it off. Overrides `results.duration`. |
+| `--stream-size=<W>x<H>` | viewport | Maximum frame size, e.g. `960x540` for a slow remote connection. Frames never get larger than the page's viewport, so set `use.viewport` in your Playwright config for sharper frames. Also applies to `--record`. |
+| `--stream-quality=<0-100>` | `70` | JPEG quality of the frames. Lower saves bandwidth. |
 | `--record=<dir>` | off | Save a `.webm` video of each test that uses `page` to `<dir>` (created if missing), named after project, file and title. The video shows the highlights and cards too. |
 | `--once` | off | Run the given tests once, print the number of frames the viewer received, exit with Playwright's exit code. |
 | anything else | – | Passed to `playwright test`: files, `file:line`, `-g`, `--grep-invert`, `--project`, `-c`, … |
@@ -209,6 +213,7 @@ Every run uses `--workers=1` (one test at a time) and `--timeout=0`, because slo
 | Stop a run | **Stop** |
 | Pick up new or renamed tests | **↻** |
 | Read the output | **Output** below the live view |
+| Fullscreen (title bar and live view) | **⛶** in the header, press **F** or double-click the live view; **Esc** exits |
 
 Each row is one test in one project and shows the result of its last run. Selections run with `--test-list`, so tests created in a loop that share a line are still run one by one. Project dependencies (such as a `setup` project) run as usual.
 

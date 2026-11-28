@@ -61,6 +61,22 @@ test('passes the recording directory to playwright as an absolute path', () => {
   assert.throws(() => parseArgs(['--record']), /--record expects a directory/);
 });
 
+test('passes the stream size and quality to playwright only when given', () => {
+  const { options } = parseArgs(['--stream-size=960x540', '--stream-quality=50']);
+  const env = playwrightEnv({}, options);
+  assert.equal(env.PLAYWRIGHT_STREAM_SIZE, '960x540');
+  assert.equal(env.PLAYWRIGHT_STREAM_QUALITY, '50');
+  const defaults = playwrightEnv({}, parseArgs([]).options);
+  assert.equal('PLAYWRIGHT_STREAM_SIZE' in defaults || 'PLAYWRIGHT_STREAM_QUALITY' in defaults, false);
+});
+
+test('rejects an invalid stream size or quality', () => {
+  for (const size of ['0x0', 'abc', '640', '640x']) {
+    assert.throws(() => parseArgs([`--stream-size=${size}`]), /--stream-size expects <width>x<height>/);
+  }
+  assert.throws(() => parseArgs(['--stream-quality=101']), /--stream-quality expects a number from 0 to 100/);
+});
+
 test('rejects invalid numbers', () => {
   assert.throws(() => parseArgs(['--result-duration=-1']), /--result-duration expects a non-negative integer/);
   assert.throws(() => parseArgs(['--slow-mo=abc']), /--slow-mo expects a non-negative integer, got 'abc'/);

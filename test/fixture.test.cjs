@@ -4,7 +4,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const {
   resolveActions, DEFAULT_ACTIONS, resolveChapters, DEFAULT_CHAPTERS, chapterFor,
-  resolveResults, DEFAULT_RESULTS, resultCard, videoName,
+  resolveResults, DEFAULT_RESULTS, resultCard, videoName, streamOptions,
 } = require('../lib/fixture.cjs');
 
 test('uses the default action decorations without options', () => {
@@ -119,4 +119,22 @@ test('names a recording after project, file and titles', () => {
 test('adds the retry to the recording name', () => {
   const testInfo = { project: { name: '' }, titlePath: ['a.spec.ts', 'works'], retry: 2 };
   assert.equal(videoName(testInfo), 'a.spec.ts-works-retry2.webm');
+});
+
+test('streams at the viewport size and quality 70 by default', () => {
+  assert.deepEqual(streamOptions({}, { width: 1280, height: 720 }), { size: { width: 1280, height: 720 }, quality: 70 });
+});
+
+test('takes the frame size and quality from the CLI', () => {
+  const env = { PLAYWRIGHT_STREAM_SIZE: '640x360', PLAYWRIGHT_STREAM_QUALITY: '40' };
+  assert.deepEqual(streamOptions(env, { width: 1280, height: 720 }), { size: { width: 640, height: 360 }, quality: 40 });
+});
+
+test('ignores an invalid frame size or quality', () => {
+  const env = { PLAYWRIGHT_STREAM_SIZE: '0x360', PLAYWRIGHT_STREAM_QUALITY: '101' };
+  assert.deepEqual(streamOptions(env, { width: 1280, height: 720 }), { size: { width: 1280, height: 720 }, quality: 70 });
+});
+
+test("leaves the size to Playwright when the page has no viewport", () => {
+  assert.equal(streamOptions({}, null).size, undefined);
 });

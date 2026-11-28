@@ -88,16 +88,20 @@ function jpegSize(buffer) {
   return null;
 }
 
-test('streams frames at the viewport size', async () => {
-  await post('/run', { tests: [await keyOf('with page')] });
-  await waitForRunEnd();
-  const res = await fetch(`${base}/stream`);
+// Size of the latest frame on the viewer's MJPEG stream.
+async function streamedFrameSize(url) {
+  const res = await fetch(`${url}/stream`);
   const reader = res.body.getReader();
   let data = Buffer.alloc(0);
   while (data.indexOf(Buffer.from([0xff, 0xd9])) < 0) data = Buffer.concat([data, (await reader.read()).value]);
   await reader.cancel();
-  const jpeg = data.subarray(data.indexOf(Buffer.from([0xff, 0xd8])));
-  assert.deepEqual(jpegSize(jpeg), { width: 1280, height: 720 });
+  return jpegSize(data.subarray(data.indexOf(Buffer.from([0xff, 0xd8]))));
+}
+
+test('streams frames at the viewport size', async () => {
+  await post('/run', { tests: [await keyOf('with page')] });
+  await waitForRunEnd();
+  assert.deepEqual(await streamedFrameSize(base), { width: 1280, height: 720 });
 });
 
 test('rejects unknown tests and a second run', async () => {
@@ -125,6 +129,19 @@ test('replays the output of the current run to new event clients', async () => {
   await reader.cancel();
   assert.match(text, /event: run\ndata: \{"running":false/);
   assert.match(text, /event: output-all\ndata: ".*Run finished/);
+});
+
+test('streams frames at the size given by --stream-size', async () => {
+  const small = createViewer({ cwd, env: { ...process.env, PLAYWRIGHT_SLOWMO: '0', PLAYWRIGHT_STREAM_SIZE: '640x360' } });
+  const url = `http://127.0.0.1:${await small.listen(0)}`;
+  try {
+    const { tests } = await (await fetch(`${url}/tests`)).json();
+    await fetch(`${url}/run`, { method: 'POST', body: JSON.stringify({ tests: [tests.find((t) => t.titles.at(-1) === 'with page').key] }) });
+    while ((await (await fetch(`${url}/status`)).json()).running) await new Promise((r) => setTimeout(r, 200));
+    assert.deepEqual(await streamedFrameSize(url), { width: 640, height: 360 });
+  } finally {
+    await small.close();
+  }
 });
 
 test('scales the live view up and shows it fullscreen with the title bar', async () => {
