@@ -9,7 +9,33 @@ import type { TestType } from '@playwright/test';
  * import { withFollowAlong } from '@ochorocho/playwright-popcorn';
  * export const test = withFollowAlong(base);
  */
-export function withFollowAlong<T extends TestType<any, any>>(test: T): T;
+export function withFollowAlong<T extends TestType<any, any>>(test: T, options?: FollowAlongOptions): T;
+
+export interface FollowAlongOptions {
+  /**
+   * Action decorations in the live view, passed to `page.screencast.showActions()`.
+   * Overrides the defaults (`style` key by key); `false` turns them off.
+   */
+  actions?: false | ActionOptions;
+}
+
+export interface ActionOptions {
+  /** Position of the action title (default: 'top-right'). */
+  position?: 'top-left' | 'top' | 'top-right' | 'bottom-left' | 'bottom' | 'bottom-right';
+  /** How long each decoration shows, in ms (default: 500). Playwright waits this long before each action. */
+  duration?: number;
+  /** Animated mouse pointer (default: 'pointer'). Playwright >= 1.61. */
+  cursor?: 'none' | 'pointer';
+  /** CSS declarations per decoration; an empty string turns one off. Playwright >= 1.64. */
+  style?: {
+    /** Box over the target element (default: pink outline). */
+    highlight?: string;
+    /** Marker centred on the action point (default: pink dot). */
+    point?: string;
+    /** Action title. */
+    title?: string;
+  };
+}
 
 export interface RunRequest {
   /** Test keys from `listTests()`; all tests when omitted. */

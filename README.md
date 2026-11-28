@@ -41,6 +41,31 @@ Useful for demos, onboarding walkthroughs, and watching a failing flow without o
 
    If you already extend `test`, wrap the base first: `withFollowAlong(base).extend({ … })`.
 
+### Action highlights
+
+The live view marks each action: a title with the action, an outline over the target element, a dot where it clicks and an animated mouse pointer. Change them with the `actions` option of `withFollowAlong()`:
+
+```ts
+export const test = withFollowAlong(base, {
+  actions: {
+    duration: 800,                 // ms each highlight shows
+    position: 'bottom',            // where the title shows
+    style: { point: '' },          // '' turns one decoration off
+  },
+});
+```
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `position` | `'top-right'` | Where the action title shows: `top-left`, `top`, `top-right`, `bottom-left`, `bottom`, `bottom-right` |
+| `duration` | `500` | How long each highlight shows, in ms. Playwright waits this long before each action, on top of `--slow-mo`. |
+| `cursor` | `'pointer'` | `'none'` hides the animated mouse pointer. Playwright 1.61+. |
+| `style.highlight` | pink outline | CSS for the box over the target element. Playwright 1.64+. |
+| `style.point` | pink dot | CSS for the marker centred on the action point. Playwright 1.64+. |
+| `style.title` | Playwright's | CSS for the action title. |
+
+`style` is merged key by key with the defaults. `actions: false` turns all highlights off. Older Playwright versions ignore the options they don't support.
+
 The fixture does nothing outside `playwright-popcorn`, so normal test runs are unaffected. Tests that don't use the wrapped `test` still run, slowed down, but have no live view and no result in the sidebar. Their output still shows in the viewer.
 
 ## Usage
