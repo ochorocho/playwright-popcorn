@@ -4,7 +4,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const {
   resolveActions, DEFAULT_ACTIONS, resolveChapters, DEFAULT_CHAPTERS, chapterFor,
-  resolveResults, DEFAULT_RESULTS, resultCard,
+  resolveResults, DEFAULT_RESULTS, resultCard, videoName,
 } = require('../lib/fixture.cjs');
 
 test('uses the default action decorations without options', () => {
@@ -109,4 +109,14 @@ test('a CLI duration turns a feature on that the code turned off', () => {
 
 test('ignores an invalid CLI duration', () => {
   assert.deepEqual(resolveResults(undefined, { PLAYWRIGHT_RESULT_DURATION: 'abc' }), DEFAULT_RESULTS);
+});
+
+test('names a recording after project, file and titles', () => {
+  const testInfo = { project: { name: 'chromium' }, titlePath: ['forms/contact.spec.ts', 'contact form', 'saves it: "ok"'], retry: 0 };
+  assert.equal(videoName(testInfo), 'chromium-forms-contact.spec.ts-contact-form-saves-it-ok.webm');
+});
+
+test('adds the retry to the recording name', () => {
+  const testInfo = { project: { name: '' }, titlePath: ['a.spec.ts', 'works'], retry: 2 };
+  assert.equal(videoName(testInfo), 'a.spec.ts-works-retry2.webm');
 });

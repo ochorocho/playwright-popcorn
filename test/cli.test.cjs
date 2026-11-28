@@ -2,6 +2,8 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { parseArgs, playwrightEnv } = require('../lib/cli.cjs');
@@ -52,6 +54,13 @@ test('passes durations to playwright only when given', () => {
   assert.equal(env.PATH, '/bin');
 });
 
+test('passes the recording directory to playwright as an absolute path', () => {
+  const { options } = parseArgs(['--record=videos']);
+  assert.equal(playwrightEnv({}, options, '/work').PLAYWRIGHT_RECORD_DIR, path.resolve('/work', 'videos'));
+  assert.equal('PLAYWRIGHT_RECORD_DIR' in playwrightEnv({}, parseArgs([]).options), false);
+  assert.throws(() => parseArgs(['--record']), /--record expects a directory/);
+});
+
 test('rejects invalid numbers', () => {
   assert.throws(() => parseArgs(['--result-duration=-1']), /--result-duration expects a non-negative integer/);
   assert.throws(() => parseArgs(['--slow-mo=abc']), /--slow-mo expects a non-negative integer, got 'abc'/);
@@ -81,4 +90,18 @@ test('rejects an invalid option', async () => {
   const { code, out } = await cli(['--test-delay=x']);
   assert.equal(code, 1);
   assert.match(out, /--test-delay expects a non-negative integer/);
+});
+
+test('--record saves a video of each test with a page', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'popcorn-record-'));
+  const dir = path.join(tmp, 'videos');
+  try {
+    const { code, out } = await cli(['--once', `--record=${dir}`, '--chapter-duration=0', '--result-duration=0', '-g', 'page']);
+    assert.equal(code, 0, out);
+    const videos = fs.readdirSync(dir);
+    assert.deepEqual(videos, ['chromium-demo.spec.cjs-with-page.webm']);
+    assert.ok(fs.statSync(path.join(dir, videos[0])).size > 0);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });
