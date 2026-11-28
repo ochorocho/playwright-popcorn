@@ -8,7 +8,7 @@
 **Goal**: Green/red/grey card with the outcome (and the error on failure) at the end of each test with a page, shown during the test delay.
 **Success Criteria**: card shows for max(test delay, `results.duration` = 1000); the test delay is not slept twice; `results: false` turns it off; a closed page is skipped.
 **Tests**: unit tests for the card HTML (status, escaped and ANSI-free error) and options.
-**Status**: Not Started
+**Status**: Complete
 
 ## Stage 3: CLI settings
 **Goal**: `--highlight-duration`, `--chapter-duration`, `--result-duration` (0 turns one off) passed as env vars, overriding code options.

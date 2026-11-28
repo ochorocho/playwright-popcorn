@@ -22,6 +22,16 @@ export interface FollowAlongOptions {
    * `false` turns it off.
    */
   chapters?: false | ChapterOptions;
+  /**
+   * Card with the outcome (and the error of a failed test) at the end of each
+   * test that uses `page`. `false` turns it off.
+   */
+  results?: false | ResultOptions;
+}
+
+export interface ResultOptions {
+  /** Minimum time the card shows, in ms (default: 1000). A longer test delay keeps it up longer. */
+  duration?: number;
 }
 
 export interface ChapterOptions {

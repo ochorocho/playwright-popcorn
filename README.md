@@ -80,6 +80,20 @@ export const test = withFollowAlong(base, { chapters: { duration: 3000 } });
 
 `chapters: false` turns the cards off.
 
+### Result cards
+
+Each test that uses `page` ends with a card showing its outcome: passed, failed, timed out or skipped, and the first lines of the error when it failed. The card stays up during `--test-delay`, and at least `duration`.
+
+```ts
+export const test = withFollowAlong(base, { results: { duration: 2000 } });
+```
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `duration` | `1000` | Minimum time the card shows, in ms. A longer `--test-delay` keeps it up longer. |
+
+`results: false` turns the cards off.
+
 The fixture does nothing outside `playwright-popcorn`, so normal test runs are unaffected. Tests that don't use the wrapped `test` still run, slowed down, but have no live view and no result in the sidebar. Their output still shows in the viewer.
 
 ## Usage
