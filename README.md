@@ -94,6 +94,74 @@ export const test = withFollowAlong(base, { results: { duration: 2000 } });
 
 `results: false` turns the cards off.
 
+### Full example
+
+Every option in one place. All values except `style.title` are the defaults, so drop whatever you don't change.
+
+`playwright.config.ts`:
+
+```ts
+import { defineConfig } from '@playwright/test';
+
+export default defineConfig({
+  testDir: './tests',
+  use: {
+    // Set by --slow-mo; 0 in normal runs.
+    launchOptions: { slowMo: Number(process.env.PLAYWRIGHT_SLOWMO ?? 0) },
+  },
+});
+```
+
+`tests/fixtures.ts`:
+
+```ts
+import { test as base } from '@playwright/test';
+import { withFollowAlong } from '@ochorocho/playwright-popcorn';
+
+export { expect } from '@playwright/test';
+
+export const test = withFollowAlong(base, {
+  // Action highlights; `false` turns them off.
+  actions: {
+    position: 'top-right',  // title: top-left, top, top-right, bottom-left, bottom, bottom-right
+    duration: 500,          // ms; Playwright waits this long before each action
+    cursor: 'pointer',      // 'none' hides the animated pointer
+    style: {
+      highlight: 'outline: 3px solid #ff2e88; outline-offset: 2px; border-radius: 4px; background: rgb(255 46 136 / 12%)',
+      point: 'width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; border: 3px solid #ff2e88; background: rgb(255 46 136 / 35%)',
+      title: 'font-size: 18px',  // not a default: Playwright's own style otherwise
+    },
+  },
+  // Title card at the start of each test; `false` turns it off.
+  chapters: { duration: 1500 },
+  // Outcome card at the end of each test; `false` turns it off.
+  results: { duration: 1000 },
+});
+```
+
+`tests/example.spec.ts`:
+
+```ts
+import { test, expect } from './fixtures';
+
+test('has a title', async ({ page }) => {
+  await page.goto('https://playwright.dev/');
+  await expect(page).toHaveTitle(/Playwright/);
+});
+```
+
+`package.json`, with every CLI option:
+
+```json
+{
+  "scripts": {
+    "popcorn": "playwright-popcorn --port=9325 --host=127.0.0.1 --slow-mo=1000 --test-delay=2000 --highlight-duration=800 --chapter-duration=2000 --result-duration=1500 --record=videos"
+  }
+}
+```
+
+`npm run popcorn` opens the viewer; `npm run popcorn -- --once -g @demo` runs the `@demo` tests once and exits. The `--*-duration` flags override the fixture's values for that run.
+
 The fixture does nothing outside `playwright-popcorn`, so normal test runs are unaffected. Tests that don't use the wrapped `test` still run, slowed down, but have no live view and no result in the sidebar. Their output still shows in the viewer.
 
 ## Usage
