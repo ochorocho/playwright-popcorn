@@ -1,0 +1,42 @@
+{
+  "name": "@ochorocho/playwright-popcorn",
+  "version": "0.1.0",
+  "description": "Watch Playwright tests run live: one at a time, slowed down, streamed to a viewer where you pick the tests to run.",
+  "keywords": ["playwright", "e2e", "testing", "live", "viewer", "demo", "screencast"],
+  "license": "Apache-2.0",
+  "author": "Jochen Roth",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ochorocho/playwright-popcorn.git"
+  },
+  "main": "index.cjs",
+  "types": "index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "playwright-popcorn": "bin/playwright-popcorn.cjs"
+  },
+  "files": [
+    "bin/",
+    "lib/",
+    "index.cjs",
+    "index.d.ts"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "peerDependencies": {
+    "@playwright/test": ">=1.59.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.59.1"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 test/*.test.cjs"
+  }
+}

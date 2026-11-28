@@ -1,0 +1,119 @@
+# playwright-popcorn
+
+Watch your Playwright tests like a movie. `playwright-popcorn` runs tests one at a time, slowed down, and streams the browser to a live viewer page. Pick the tests to run in the viewer's sidebar, follow each action as it happens and read the run's output next to it.
+
+Useful for demos, onboarding walkthroughs, and watching a failing flow without opening a trace.
+
+- Live browser view with action highlights (`page.screencast`)
+- Sidebar with all tests: run one, the selected ones, the filtered ones, or all
+- Result of each test's last run, and the full run output
+- No dependencies besides your own `@playwright/test`
+
+## Requirements
+
+- Node.js 20 or newer
+- `@playwright/test` 1.59 or newer (the live view uses `page.screencast`)
+
+## Setup
+
+1. Install the package:
+
+   ```bash
+   npm install -D @ochorocho/playwright-popcorn
+   ```
+
+2. Let the slow-down reach the browser. In `playwright.config.ts`:
+
+   ```ts
+   use: {
+     launchOptions: { slowMo: Number(process.env.PLAYWRIGHT_SLOWMO ?? 0) },
+   },
+   ```
+
+3. Wrap your `test`, in each spec or once in your shared fixtures file:
+
+   ```ts
+   import { test as base, expect } from '@playwright/test';
+   import { withFollowAlong } from '@ochorocho/playwright-popcorn';
+
+   export const test = withFollowAlong(base);
+   ```
+
+   If you already extend `test`, wrap the base first: `withFollowAlong(base).extend({ … })`.
+
+The fixture does nothing outside `playwright-popcorn`, so normal test runs are unaffected. Tests that don't use the wrapped `test` still run, slowed down, but have no live view and no result in the sidebar. Their output still shows in the viewer.
+
+## Usage
+
+```bash
+npx playwright-popcorn [options] [playwright test arguments]
+```
+
+Open the printed URL (default `http://127.0.0.1:9325`) and pick tests in the sidebar. Press **Ctrl+C** to stop.
+
+| Example | What it does |
+|---------|--------------|
+| `npx playwright-popcorn` | Opens the viewer with all tests; nothing runs until you pick tests |
+| `npx playwright-popcorn -g @demo` | Lists only `@demo` tests and runs them right away |
+| `npx playwright-popcorn tests/checkout.spec.ts:12` | A single test |
+| `npx playwright-popcorn -c playwright.demo.config.ts` | Another config file |
+| `npx playwright-popcorn --slow-mo=500 --test-delay=3000` | 0.5s per action, 3s pause after each test |
+| `npx playwright-popcorn --once -g @demo` | Run once and exit with Playwright's exit code (CI, scripts) |
+
+### Options
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `--port=<port>` | `9325` | Viewer port. `0` picks a free one. |
+| `--host=<host>` | `127.0.0.1` | Address to listen on. Use `0.0.0.0` inside containers. |
+| `--slow-mo=<ms>` | `1000` | Delay before each browser action, passed as `PLAYWRIGHT_SLOWMO`. Needs setup step 2. |
+| `--test-delay=<ms>` | `0` | Pause after each test, so viewers can look at the end state. Needs the fixture. |
+| `--once` | off | Run the given tests once, print the number of frames the viewer received, exit with Playwright's exit code. |
+| anything else | – | Passed to `playwright test`: files, `file:line`, `-g`, `--grep-invert`, `--project`, `-c`, … |
+
+Every run uses `--workers=1` (one test at a time) and `--timeout=0`, because slowed-down tests would otherwise hit the test timeout. `expect` timeouts are not changed.
+
+### The viewer
+
+| Action | How |
+|--------|-----|
+| Run a single test | Hover over it and click **▶** |
+| Run the selected tests | Tick tests (or a whole file) and click **Run selected** |
+| Run the filtered tests | Type in the filter box (title, file, project or `@tag`; all words must match), click **Run filtered** or press Enter |
+| Run everything | **Run all** (with a project chosen: all tests of that project) |
+| Stop a run | **Stop** |
+| Pick up new or renamed tests | **↻** |
+| Read the output | **Output** below the live view |
+
+Each row is one test in one project and shows the result of its last run. Selections run with `--test-list`, so tests created in a loop that share a line are still run one by one. Project dependencies (such as a `setup` project) run as usual.
+
+## Notes
+
+- The action highlights are drawn into the page. Screenshots or visual comparisons taken during a run can include them, so don't record reference images with `playwright-popcorn`.
+- The viewer has no authentication. Keep the default `127.0.0.1` unless it runs in a container.
+- With DDEV, use the [ddev-playwright](https://github.com/ochorocho/ddev-playwright) add-on: `ddev playwright follow` runs `playwright-popcorn` in the Playwright container and opens the viewer.
+
+## API
+
+```js
+const { createViewer } = require('@ochorocho/playwright-popcorn');
+
+const viewer = createViewer({ args: ['-g', '@demo'], cwd: 'e2e' });
+await viewer.listen(9325);
+const exitCode = await viewer.startRun();
+await viewer.close();
+```
+
+See `index.d.ts` for all options.
+
+## Development
+
+```bash
+npm install
+npx playwright install chromium
+npm test
+```
+
+## License
+
+Apache-2.0

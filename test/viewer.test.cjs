@@ -1,0 +1,101 @@
+'use strict';
+// Integration tests: a real Playwright run of test/project.
+
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { createViewer } = require('../lib/viewer.cjs');
+
+const cwd = path.join(__dirname, 'project');
+let viewer;
+let base;
+let output = '';
+
+async function post(url, body) {
+  const res = await fetch(base + url, { method: 'POST', body: body && JSON.stringify(body) });
+  return { status: res.status, body: await res.json() };
+}
+
+async function waitForRunEnd() {
+  for (;;) {
+    const status = await (await fetch(`${base}/status`)).json();
+    if (!status.running) return status;
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+}
+
+async function keyOf(title) {
+  const { tests } = await (await fetch(`${base}/tests`)).json();
+  return tests.find((t) => t.titles.at(-1) === title).key;
+}
+
+before(async () => {
+  viewer = createViewer({
+    cwd,
+    env: { ...process.env, PLAYWRIGHT_SLOWMO: '0' },
+    onOutput: (text) => { output += text; },
+  });
+  base = `http://127.0.0.1:${await viewer.listen(0)}`;
+});
+
+after(() => viewer.close());
+
+test('serves the viewer page', async () => {
+  const res = await fetch(base);
+  assert.equal(res.status, 200);
+  assert.match(await res.text(), /Playwright follow-along/);
+});
+
+test('lists the tests', async () => {
+  const list = await (await fetch(`${base}/tests`)).json();
+  assert.deepEqual(list.projects, ['chromium']);
+  assert.deepEqual(list.errors, []);
+  assert.deepEqual(list.tests.map((t) => t.titles.join(' › ')), ['with page', 'without page', 'looped › looped 1', 'looped › looped 2']);
+});
+
+test('runs a single test that shares its line with another', async () => {
+  output = '';
+  const res = await post('/run', { tests: [await keyOf('looped 2')] });
+  assert.equal(res.status, 202);
+  assert.equal(res.body.running, true);
+
+  const status = await waitForRunEnd();
+  assert.equal(status.exitCode, 0);
+  assert.equal(status.status.title, 'looped 2');
+  assert.equal(status.status.state, 'passed');
+  assert.match(output, /1 passed/);
+});
+
+test('streams the page of a test to the viewer', async () => {
+  await post('/run', { tests: [await keyOf('with page')] });
+  const status = await waitForRunEnd();
+  assert.equal(status.exitCode, 0);
+  assert.ok(status.frames > 0, `expected frames, got ${status.frames}`);
+});
+
+test('rejects unknown tests and a second run', async () => {
+  assert.equal((await post('/run', { tests: ['nope'] })).status, 400);
+  assert.equal((await post('/run', { tests: [] })).status, 400);
+
+  await post('/run', {});
+  assert.equal((await post('/run', {})).status, 409);
+  await waitForRunEnd();
+});
+
+test('stops a run', async () => {
+  assert.equal((await post('/stop')).status, 409);
+  await post('/run', {});
+  assert.equal((await post('/stop')).status, 202);
+  const status = await waitForRunEnd();
+  assert.notEqual(status.exitCode, 0);
+});
+
+test('replays the output of the current run to new event clients', async () => {
+  const res = await fetch(`${base}/events`);
+  const reader = res.body.getReader();
+  let text = '';
+  while (!text.includes('event: output-all')) text += new TextDecoder().decode((await reader.read()).value);
+  await reader.cancel();
+  assert.match(text, /event: run\ndata: \{"running":false/);
+  assert.match(text, /event: output-all\ndata: ".*Run finished/);
+});
