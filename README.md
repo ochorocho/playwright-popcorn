@@ -66,6 +66,20 @@ export const test = withFollowAlong(base, {
 
 `style` is merged key by key with the defaults. `actions: false` turns all highlights off. Older Playwright versions ignore the options they don't support.
 
+### Chapters
+
+Each test that uses `page` starts with a title card: the test's title, with the project, file and `describe` blocks below it. The test waits while the card shows.
+
+```ts
+export const test = withFollowAlong(base, { chapters: { duration: 3000 } });
+```
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `duration` | `1500` | How long the card shows, in ms (plus a short fade) |
+
+`chapters: false` turns the cards off.
+
 The fixture does nothing outside `playwright-popcorn`, so normal test runs are unaffected. Tests that don't use the wrapped `test` still run, slowed down, but have no live view and no result in the sidebar. Their output still shows in the viewer.
 
 ## Usage

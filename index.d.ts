@@ -17,6 +17,16 @@ export interface FollowAlongOptions {
    * Overrides the defaults (`style` key by key); `false` turns them off.
    */
   actions?: false | ActionOptions;
+  /**
+   * Title card with the test's title at the start of each test that uses `page`.
+   * `false` turns it off.
+   */
+  chapters?: false | ChapterOptions;
+}
+
+export interface ChapterOptions {
+  /** How long the card shows, in ms (default: 1500). The test waits for it. */
+  duration?: number;
 }
 
 export interface ActionOptions {
