@@ -60,7 +60,11 @@
   #step { color: var(--muted); }
   #runstate { margin-left: auto; color: var(--muted); }
   main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 12px; min-height: 0; }
-  main img { max-width: 100%; max-height: 100%; box-shadow: 0 4px 24px #0008; background: #fff; }
+  /* Scales up to fill the area; the letterbox stays transparent, so the shadow follows the image. */
+  main img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 24px #0008); }
+  #stage { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  #stage:fullscreen { background: var(--bg); }
+  #fullscreen { padding: 0 8px; align-self: center; }
 
   #output { flex: none; border-top: 1px solid var(--line); background: var(--panel); }
   #output summary { display: flex; gap: 12px; padding: 6px 16px; cursor: pointer; user-select: none; }
@@ -88,8 +92,11 @@
   <div id="list"></div>
 </aside>
 <section>
-  <header><strong>Playwright</strong><span id="title"></span><span id="step"></span><span id="runstate"></span></header>
-  <main><img src="/stream" alt="Live browser view"></main>
+  <div id="stage">
+    <header><strong>Playwright</strong><span id="title"></span><span id="step"></span><span id="runstate"></span>
+      <button id="fullscreen" title="Fullscreen (F)">⛶</button></header>
+    <main><img src="/stream" alt="Live browser view"></main>
+  </div>
   <details id="output"><summary><b>Output</b><span id="lastLine"></span></summary><pre id="log"></pre></details>
 </section>
 <script>
@@ -223,6 +230,19 @@
   });
   $('runSelected').addEventListener('click', () => startRun([...state.selected]));
   $('stop').addEventListener('click', () => fetch('/stop', { method: 'POST' }));
+
+  // Fullscreen shows the title bar and the live view only.
+  function toggleFullscreen() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else $('stage').requestFullscreen();
+  }
+  $('fullscreen').hidden = !document.fullscreenEnabled;
+  $('fullscreen').addEventListener('click', toggleFullscreen);
+  document.querySelector('main img').addEventListener('dblclick', toggleFullscreen);
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'f' || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, select, textarea')) return;
+    if (document.fullscreenEnabled) toggleFullscreen();
+  });
 
   // Run output (any reporter, also tests without the fixture)
   const ANSI = /\x1b\[[0-9;?]*[A-Za-z]/g;

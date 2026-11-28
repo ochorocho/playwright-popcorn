@@ -126,3 +126,25 @@ test('replays the output of the current run to new event clients', async () => {
   assert.match(text, /event: run\ndata: \{"running":false/);
   assert.match(text, /event: output-all\ndata: ".*Run finished/);
 });
+
+test('scales the live view up and shows it fullscreen with the title bar', async () => {
+  const { chromium } = require('@playwright/test');
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 2400, height: 1400 } });
+    await page.goto(base, { waitUntil: 'domcontentloaded' }); // the MJPEG stream never finishes loading
+    // The image box fills the area (object-fit keeps the frame's aspect ratio inside it),
+    // so it grows past the 1280px frames instead of staying at their pixel size.
+    const shown = await page.locator('main img').evaluate((i) => i.getBoundingClientRect().width);
+    assert.ok(shown > 1280, `expected the image wider than 1280px, got ${shown}px`);
+
+    await page.click('#fullscreen');
+    await page.waitForFunction(() => document.fullscreenElement?.id === 'stage');
+    assert.equal(await page.evaluate(() => document.fullscreenElement.contains(document.getElementById('title'))), true);
+
+    await page.keyboard.press('f');
+    await page.waitForFunction(() => !document.fullscreenElement);
+  } finally {
+    await browser.close();
+  }
+});
